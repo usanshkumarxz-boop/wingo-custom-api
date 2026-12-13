@@ -14,12 +14,12 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
 
-// 🔥 1. SERVER ROOT (Test karne ke liye)
+// 1. Server Status Route
 app.get("/", (req, res) => {
-  res.send("🤖 WinGo Custom API is Running 24/7! Go to /api/history for data.");
+  res.send("🤖 WinGo Custom API is Running 24/7!");
 });
 
-// 🔥 2. HAMARI CUSTOM API URL (Ye 500 records dega) 🔥
+// 🔥 2. HAMARI CUSTOM API 🔥
 app.get("/api/history", async (req, res) => {
   try {
     const historyRef = db.ref("wingo_db/history");
@@ -29,13 +29,13 @@ app.get("/api/history", async (req, res) => {
     // Data ko array me badalna aur latest se sort karna
     let records = Object.values(data).sort((a, b) => a.period > b.period ? -1 : 1);
     
-    // Sirf latest 500 records lena
-    records = records.slice(0, 500);
+    // Sirf latest 250 records lena
+    records = records.slice(0, 250);
 
     // API Response JSON format me
     res.json({
       status: true,
-      message: "WinGo 30S Latest 500 Records",
+      message: "WinGo 30S Latest 250 Records",
       total_records: records.length,
       data: records
     });
@@ -44,12 +44,11 @@ app.get("/api/history", async (req, res) => {
   }
 });
 
-// 🔥 3. BACKGROUND COLLECTOR (Original API se naya data lana) 🔥
+// 🔥 3. DATA COLLECTOR (Original API se naya data lana) 🔥
 async function syncData() {
   try {
     console.log(`⏰ Fetching data from Original API...`);
     
-    // Direct connection (Singapore region me ye block nahi hoga)
     const response = await axios.get(API_URL + "?ts=" + Date.now(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -92,15 +91,15 @@ async function syncData() {
       console.log(`ℹ️ No new records.`);
     }
 
-    // 500 Records Limit
+    // 🔥 250 RECORDS KI LIMIT 🔥
     const allKeys = Object.keys(existingData);
-    if (allKeys.length > 500) {
+    if (allKeys.length > 250) {
       allKeys.sort((a, b) => b > a ? 1 : -1);
-      const keysToRemove = allKeys.slice(500);
+      const keysToRemove = allKeys.slice(250);
       const removeUpdates = {};
       keysToRemove.forEach(key => { removeUpdates[key] = null; });
       await historyRef.update(removeUpdates);
-      console.log(`✂️ Trimmed old records. Total is now 500.`);
+      console.log(`✂️ Trimmed old records. Total is now 250.`);
     }
 
   } catch (error) {
