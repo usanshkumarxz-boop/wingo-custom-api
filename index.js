@@ -12,27 +12,23 @@ admin.initializeApp({
 const db = admin.database();
 const app = express();
 const PORT = process.env.PORT || 3000;
-const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
 
-// 1. Server Status Route
+// 🔥 Original APIs
+const API_URL_30S = "https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+const API_URL_1M  = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+
 app.get("/", (req, res) => {
-  res.send("🤖 WinGo Custom API is Running 24/7!");
+  res.send("🤖 WinGo 30S & 1M Custom API is Running 24/7!");
 });
 
-// 🔥 2. HAMARI CUSTOM API 🔥
+// 🔥 30S API
 app.get("/api/history", async (req, res) => {
   try {
     const historyRef = db.ref("wingo_db/history");
     const snapshot = await historyRef.once("value");
     const data = snapshot.val() || {};
-    
-    // Data ko array me badalna aur latest se sort karna
     let records = Object.values(data).sort((a, b) => a.period > b.period ? -1 : 1);
-    
-    // Sirf latest 250 records lena
     records = records.slice(0, 250);
-
-    // API Response JSON format me
     res.json({
       status: true,
       message: "WinGo 30S Latest 250 Records",
@@ -44,12 +40,31 @@ app.get("/api/history", async (req, res) => {
   }
 });
 
-// 🔥 3. DATA COLLECTOR (Original API se naya data lana) 🔥
-async function syncData() {
+// 🔥 1M API (Naya)
+app.get("/api/history-1m", async (req, res) => {
   try {
-    console.log(`⏰ Fetching data from Original API...`);
-    
-    const response = await axios.get(API_URL + "?ts=" + Date.now(), {
+    const historyRef = db.ref("wingo_1m_db/history");
+    const snapshot = await historyRef.once("value");
+    const data = snapshot.val() || {};
+    let records = Object.values(data).sort((a, b) => a.period > b.period ? -1 : 1);
+    records = records.slice(0, 250);
+    res.json({
+      status: true,
+      message: "WinGo 1M Latest 250 Records",
+      total_records: records.length,
+      data: records
+    });
+  } catch (error) {
+    res.status(500).json({ status: false, error: error.message });
+  }
+});
+
+// 🔥 Common Sync Function
+async function syncData(apiUrl, dbPath, gameName) {
+  try {
+    console.log(`⏰ [${gameName}] Fetching data...`);
+
+    const response = await axios.get(apiUrl + "?ts=" + Date.now(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept": "application/json, text/plain, */*"
@@ -59,7 +74,7 @@ async function syncData() {
     const list = response.data.list || (response.data.data && response.data.data.list);
     if (!list || list.length === 0) return;
 
-    const historyRef = db.ref("wingo_db/history");
+    const historyRef = db.ref(dbPath + "/history");
     const snapshot = await historyRef.once("value");
     let existingData = snapshot.val() || {};
     let updates = {};
@@ -79,19 +94,19 @@ async function syncData() {
           color: item.color || "green",
           ts: Date.now()
         };
-        existingData[period] = true; 
+        existingData[period] = true;
         newCount++;
       }
     }
 
     if (newCount > 0) {
       await historyRef.update(updates);
-      console.log(`✅ Added ${newCount} new records.`);
+      console.log(`✅ [${gameName}] Added ${newCount} new records.`);
     } else {
-      console.log(`ℹ️ No new records.`);
+      console.log(`ℹ️ [${gameName}] No new records.`);
     }
 
-    // 🔥 250 RECORDS KI LIMIT 🔥
+    // 🔥 250 Records Limit
     const allKeys = Object.keys(existingData);
     if (allKeys.length > 250) {
       allKeys.sort((a, b) => b > a ? 1 : -1);
@@ -99,20 +114,26 @@ async function syncData() {
       const removeUpdates = {};
       keysToRemove.forEach(key => { removeUpdates[key] = null; });
       await historyRef.update(removeUpdates);
-      console.log(`✂️ Trimmed old records. Total is now 250.`);
+      console.log(`✂️ [${gameName}] Trimmed old records. Total is now 250.`);
     }
 
   } catch (error) {
-    console.error("❌ Sync Error:", error.message);
+    console.error(`❌ [${gameName}] Sync Error:`, error.message);
   }
 }
 
-// Har 30 second me data fetch karo
-setInterval(syncData, 30000);
-syncData(); 
+// ⏱️ 30S har 30 second me
+setInterval(() => syncData(API_URL_30S, "wingo_db", "WinGo 30S"), 30000);
 
-// Server Start
+// ⏱️ 1M har 30 second me check karega
+setInterval(() => syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M"), 30000);
+
+// Turant start karo
+syncData(API_URL_30S, "wingo_db", "WinGo 30S");
+syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M");
+
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`🌐 API URL: /api/history`);
+  console.log(`🌐 30S API: /api/history`);
+  console.log(`🌐 1M  API: /api/history-1m`);
 });
