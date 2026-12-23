@@ -40,7 +40,7 @@ app.get("/api/history", async (req, res) => {
   }
 });
 
-// 🔥 1M API (Naya)
+// 🔥 1M API
 app.get("/api/history-1m", async (req, res) => {
   try {
     const historyRef = db.ref("wingo_1m_db/history");
@@ -64,7 +64,7 @@ async function syncData(apiUrl, dbPath, gameName) {
   try {
     console.log(`⏰ [${gameName}] Fetching data...`);
 
-    // 🔥 No-Cache Headers add kiye hain
+    // No-Cache Headers
     const response = await axios.get(apiUrl + "?ts=" + Date.now(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -110,7 +110,7 @@ async function syncData(apiUrl, dbPath, gameName) {
       console.log(`ℹ️ [${gameName}] No new records.`);
     }
 
-    // 🔥 250 Records Limit
+    // 250 Records Limit
     const allKeys = Object.keys(existingData);
     if (allKeys.length > 250) {
       allKeys.sort((a, b) => b > a ? 1 : -1);
@@ -129,8 +129,8 @@ async function syncData(apiUrl, dbPath, gameName) {
 // ⏱️ 30S: Har 30 second me
 setInterval(() => syncData(API_URL_30S, "wingo_db", "WinGo 30S"), 30000);
 
-// ⏱️ 1M: Har 10 second me (Fast fetch ke liye) 🔥
-setInterval(() => syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M"), 10000);
+// ⏱️ 1M: Har 5 second me 🔥
+setInterval(() => syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M"), 5000);
 
 // Turant start karo
 syncData(API_URL_30S, "wingo_db", "WinGo 30S");
