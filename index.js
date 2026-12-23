@@ -64,10 +64,14 @@ async function syncData(apiUrl, dbPath, gameName) {
   try {
     console.log(`⏰ [${gameName}] Fetching data...`);
 
+    // 🔥 No-Cache Headers add kiye hain
     const response = await axios.get(apiUrl + "?ts=" + Date.now(), {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "application/json, text/plain, */*"
+        "Accept": "application/json, text/plain, */*",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "Expires": "0"
       }
     });
 
@@ -122,11 +126,11 @@ async function syncData(apiUrl, dbPath, gameName) {
   }
 }
 
-// ⏱️ 30S har 30 second me
+// ⏱️ 30S: Har 30 second me
 setInterval(() => syncData(API_URL_30S, "wingo_db", "WinGo 30S"), 30000);
 
-// ⏱️ 1M har 30 second me check karega
-setInterval(() => syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M"), 30000);
+// ⏱️ 1M: Har 10 second me (Fast fetch ke liye) 🔥
+setInterval(() => syncData(API_URL_1M, "wingo_1m_db", "WinGo 1M"), 10000);
 
 // Turant start karo
 syncData(API_URL_30S, "wingo_db", "WinGo 30S");
